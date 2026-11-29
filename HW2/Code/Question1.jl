@@ -11,7 +11,7 @@ function hw1_mv_double_gs(Q,w,k)
     return h, beta, w
 end
 
-function GMERS(A,b,m)
+function GMRES(A,b,m)
     n = size(b)[1]
     norm_b = norm(b)
     Q = zeros(n,m+1)
@@ -39,7 +39,7 @@ function GMERS(A,b,m)
 
 end
 
-function GMERS_Modified(A,b,m)
+function GMRES_Modified(A,b,m)
     n = size(b)[1]
     norm_b = norm(b)
     Q = zeros(n,m+1)
@@ -105,7 +105,7 @@ end
     
 #     A = A0 + alpha * I
 #     A = A / opnorm(A,1)
-#     relative_error, relative_residual_error = GMERS(A,b,m)
+#     relative_error, relative_residual_error = GMRES(A,b,m)
     
 #     eigenvalues = eigvals(Matrix(A))
 #     outlier, center, radius = computeDiskOutlier(eigenvalues,alpha)
@@ -129,7 +129,7 @@ end
 #     grid()   
 # end
 # tight_layout()
-# savefig("../Images/Question1/GMERS_all.png")
+# savefig("../Images/Question1/GMRES_all.png")
 
 
 # #Question 1.2
@@ -175,7 +175,7 @@ end
 # b0= rand(n0)
 # a1 = a0 + alpha0 * I
 # a1 = a1 / opnorm(a1,1)
-# _,_= GMERS_Modified(a1,b0,m0)
+# _,_= GMRES_Modified(a1,b0,m0)
 # a1\b0
 
 
@@ -189,7 +189,7 @@ end
 #         for m in M 
 #             Time, Residual_error = 0, 0
 #             for i in 1:10
-#             t, residual_error = GMERS_Modified(A,b,m)
+#             t, residual_error = GMRES_Modified(A,b,m)
 #             Time += t
 #             Residual_error += residual_error
 #             end
