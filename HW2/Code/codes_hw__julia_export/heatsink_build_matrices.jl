@@ -2,7 +2,8 @@ using MAT
 using LinearAlgebra
 
 # --- Load data ---
-data = matread("heatsink_exercise_ref1.mat")
+
+data = matread("./codes_hw__julia_export/HW__export/heatsink_exercise_ref$(MODEL).mat")
 
 K         = data["K"]          # full stiffness
 F0        = data["F"]          # base load vector (without Gaussian)
