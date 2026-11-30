@@ -93,7 +93,7 @@ end
 #     println("Time for A\\v (model $MODEL): ", t_total / n, " seconds")
 # end
 
-# #E)
+#E)
 # for X in 1:2
 #     global MODEL = X
 #     include("./codes_hw__julia_export/heatsink_build_matrices.jl")
@@ -125,46 +125,141 @@ end
 #         time += @elapsed norm(D\(A*z)-z)/norm(A*z)
 #         pred += norm(D\(A*z)-z)/norm(A*z)
 #     end
-#     println("Model $X without preconditioner D, average time: ", time/n, " seconds")
-#     println("Model $X without preconditioner D, average error: ", pred/n)
+#     println("Model $X with preconditioner D, average time: ", time/n, " seconds")
+#     println("Model $X with preconditioner D, average error: ", pred/n)
 # end
 # #F) 
 
-figure(figsize=(12,8))
-for X in 1:1
-    global MODEL = X
-    include("./codes_hw__julia_export/heatsink_build_matrices.jl")
-    data = matread("./codes_hw__julia_export/HW__export/heatsink_precond_ref$X.mat")
-    T1 = data["T1"]  
-    T2 = data["T2"]
-    diag_A = diag(A)
-    D = Diagonal(diag_A)
-    m=100
-    relative_residual_error_M_GMRES = GMRES_Precond(A,rhs,m,T1,T2)
-    relative_residual_error_diag_GMRES = GMRES_Precond(A,rhs,m,D)
-    relative_residual_error_M_PCG = pcg_v2(A,rhs,m,T1,T2)[2]
-    relative_residual_error_diag_PCG = pcg_v2(A,rhs,m,D)[2]
+# figure(figsize=(12,8))
+# for X in 1:1
+#     global MODEL = X
+#     include("./codes_hw__julia_export/heatsink_build_matrices.jl")
+#     data = matread("./codes_hw__julia_export/HW__export/heatsink_precond_ref$X.mat")
+#     T1 = data["T1"]  
+#     T2 = data["T2"]
+#     diag_A = diag(A)
+#     D = Diagonal(diag_A)
+#     m=100
+#     relative_residual_error_M_GMRES = GMRES_Precond(A,rhs,m,T1,T2)
+#     relative_residual_error_diag_GMRES = GMRES_Precond(A,rhs,m,D)
+#     relative_residual_error_M_PCG = pcg_v2(A,rhs,m,T1,T2)[2]
+#     relative_residual_error_diag_PCG = pcg_v2(A,rhs,m,D)[2]
 
 
-    semilogy(1:m, relative_residual_error_diag_PCG, color="blue",linestyle="--", label="PCG with precond D")
-    semilogy(1:m, relative_residual_error_M_PCG, color="green", label="PCG with precond M")
+#     semilogy(1:m, relative_residual_error_diag_PCG, color="blue",linestyle="--", label="PCG with precond D")
+#     semilogy(1:m, relative_residual_error_M_PCG, color="green", label="PCG with precond M")
 
-    semilogy(1:m, relative_residual_error_M_GMRES, color="red", label="GMRES with precond M")
-    semilogy(1:m, relative_residual_error_diag_GMRES, color="black",linestyle="--", label="GMRES with precond D")
+#     semilogy(1:m, relative_residual_error_M_GMRES, color="red", label="GMRES with precond M")
+#     semilogy(1:m, relative_residual_error_diag_GMRES, color="black",linestyle="--", label="GMRES with precond D")
 
-    xticks([0,10,20,30,40,50,60,70,80,90,100],["0","10","20","30","40","50","60","70","80","90","100"])
-    xlim([0,100])
-    yticks([1e-14, 1e-11, 1e-8, 1e-5, 1e-2 ,1e1],["\$10^{-14}\$","\$10^{-11}\$","\$10^{-8}\$","\$10^{-5}\$","\$10^{-2}\$", "\$10^{1}\$"])
-    ylim([1e-14, 1e1])
-    legend()
-    title("Model $X")
-    xlabel("Iteration")
-    ylabel("\$||Ax_m-b||/||b||\$")
-    savefig("./../Images/Question6/Graph_Model_$X.png")
+#     xticks([0,10,20,30,40,50,60,70,80,90,100],["0","10","20","30","40","50","60","70","80","90","100"])
+#     xlim([0,100])
+#     yticks([1e-14, 1e-11, 1e-8, 1e-5, 1e-2 ,1e1],["\$10^{-14}\$","\$10^{-11}\$","\$10^{-8}\$","\$10^{-5}\$","\$10^{-2}\$", "\$10^{1}\$"])
+#     ylim([1e-14, 1e1])
+#     legend()
+#     title("Model $X")
+#     xlabel("Iteration")
+#     ylabel("\$||Ax_m-b||/||b||\$")
+#     grid()
+#     savefig("./../Images/Question6/Graph_Model_$X.png")
+# end
+println("All for model 1 ")
+global MODEL = 1
+include("./codes_hw__julia_export/heatsink_build_matrices.jl")
+data = matread("./codes_hw__julia_export/HW__export/heatsink_precond_ref1.mat")
+T1 = data["T1"]  
+T2 = data["T2"]
+diag_A = diag(A)
+D = Diagonal(diag_A)
+m=50
+relative_residual_error_M_GMRES = GMRES_Precond(A,rhs,m,T1,T2)
+relative_residual_error_diag_GMRES = GMRES_Precond(A,rhs,m,D)
+relative_residual_error_M_PCG = pcg_v2(A,rhs,m,T1,T2)[2]
+relative_residual_error_diag_PCG = pcg_v2(A,rhs,m,D)[2]
+
+println("Case for m = 50")
+tk=zeros(10)
+for n =1:10
+    t0 =Int(time_ns())
+    GMRES_Precond(A,rhs,m,T1,T2)
+    tk[n] = Int(time_ns())-t0
+end 
+println("Average time for GMRES with preconditioner M: ", sum(tk)/10, " ns")
+println("Error for GMRES with preconditioner M: ", relative_residual_error_M_GMRES[end])
+tk=zeros(10)
+for n =1:10
+    t0 =Int(time_ns())
+    GMRES_Precond(A,rhs,m,D)
+    tk[n] = Int(time_ns())-t0
+end 
+println("Average time for GMRES with preconditioner D: ", sum(tk)/10, "ns")
+println("Error for GMRES with preconditioner D: ", relative_residual_error_diag_GMRES[end])
+tk=zeros(10)
+for n =1:10
+    t0 =Int(time_ns())
+    pcg_v2(A,rhs,m,T1,T2)
+    tk[n] = Int(time_ns())-t0
+end 
+println("Average time for PCG with preconditioner M: ", sum(tk)/10, "ns")
+println("Error for PCG with preconditioner M: ", relative_residual_error_M_PCG[end])
+tk=zeros(10)
+for n =1:10
+    t0 =Int(time_ns())
+    pcg_v2(A,rhs,m,D)
+    tk[n] = Int(time_ns())-t0
 end
+println("Average time for PCG with preconditioner D: ", sum(tk)/10, "ns")
+println("Error for PCG with preconditioner D: ", relative_residual_error_diag_PCG[end])
 
 
+t0=Int(time_ns())
+A\rhs
+tv = Int(time_ns())-t0
+println("Average time for direct solve: ", tv, "ns  ")
+println("Error for direct solve: ", norm(A*(A\rhs)-rhs)/norm(rhs))
+
+m=100
+relative_residual_error_M_GMRES = GMRES_Precond(A,rhs,m,T1,T2)
+relative_residual_error_diag_GMRES = GMRES_Precond(A,rhs,m,D)
+relative_residual_error_M_PCG = pcg_v2(A,rhs,m,T1,T2)[2]
+relative_residual_error_diag_PCG = pcg_v2(A,rhs,m,D)[2]
 
 
+println("Case for m = 100")
+tk =zeros(10)
+for n =1:10
+    t0 =Int(time_ns())
+    GMRES_Precond(A,rhs,m,T1,T2)
+    tk[n] = Int(time_ns())-t0
+end
+println("Average time for GMRES with preconditioner M: ", sum(tk)/10, " ns")
+println("Error for GMRES with preconditioner M: ", relative_residual_error_M_GMRES[end])
+
+
+tk=zeros(10)
+for n =1:10
+    t0 =Int(time_ns())
+    GMRES_Precond(A,rhs,m,D)
+    tk[n] = Int(time_ns())-t0
+end
+println("Average time for GMRES with preconditioner D: ", sum(tk)/10, "ns")
+println("Error for GMRES with preconditioner D: ", relative_residual_error_diag_GMRES[end])
+
+tk=zeros(10)
+for n =1:10
+    t0 =Int(time_ns())
+    pcg_v2(A,rhs,m,T1,T2)
+    tk[n] = Int(time_ns())-t0
+end
+println("Average time for PCG with preconditioner M: ", sum(tk)/10, "ns")
+println("Error for PCG with preconditioner M: ", relative_residual_error_M_PCG[end])
+tk=zeros(10)
+for n =1:10
+    t0 =Int(time_ns())
+    pcg_v2(A,rhs,m,D)
+    tk[n] = Int(time_ns())-t0
+end
+println("Average time for PCG with preconditioner D: ", sum(tk)/10, "ns")
+println("Error for PCG with preconditioner D: ", relative_residual_error_diag_PCG[end])
 
 
