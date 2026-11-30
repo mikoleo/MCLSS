@@ -1,5 +1,7 @@
-using MAT, LinearAlgebra, SparseArrays
+using Pkg
 Pkg.add("MAT")
+using MAT, LinearAlgebra, SparseArrays,Plots
+
 
 
 vars = matread("HW2/Matlab/cgn_illustration.mat")
@@ -19,7 +21,7 @@ function hw1_mv_double_gs(Q,w,k)
     return h, beta, w
 end
 
-function GMERS(A,b,m)
+function GMRES(A,b,m)
     T = promote_type(eltype(A),eltype(b))
     errors = zeros(real(T),m)
     n = size(b)[1]
@@ -29,6 +31,8 @@ function GMERS(A,b,m)
     H= zeros(T,m+1,m)
     e1 = zeros(T,m+1)
     e1[1] = 1
+    tv = zeros(m)
+    t0 = Int(time_ns())
     for k=1:m
         w = A*Q[:,k]
         h, beta, worth = hw1_mv_double_gs(Q,w,k)
@@ -38,33 +42,50 @@ function GMERS(A,b,m)
         z= (H[:,1:k]\e1 )* norm_b
         x = Q[:,1:k]*z 
         errors[k] = norm(A*x-b)/norm(b)
+        tv[k] = Int(time_ns()) -t0
     end
-    return errors
+    return errors,tv
 end 
 
 function CGN(A,b,m) 
-    errors = zeros(m)
-    x = zeros(size(b))
+    T = eltype(b)
+    errors = zeros(T,m)
+    x = zeros(T,size(b))
     r = A' *b 
+    s = copy(b)
     p = copy(r)
-    
     r_old = r
+    r_prod_old = dot(r,r)
+    norm_b = norm(b)
+    tv =zeros(m)
+    t0 =Int(time_ns())
     for k = 1:m
-        AtAp = A'*A*p    
-
-        alpha = dot(r, r) / dot(p, AtAp)
+        q = A*p    
+        alpha = r_prod_old / dot(q, q)
         x = x + alpha* p
-        r = r_old  - alpha * AtAp
-        beta = dot(r, r) / dot(r_old, r_old)
+        s = s -alpha*q
+        r = A'*s
+        r_prod_new = dot(r,r)
+        beta = r_prod_new/ r_prod_old
         p = r + beta*p
         r_old = r 
-        errors[k] = norm(A*x-b)/norm(b)
+        r_prod_old = r_prod_new
+        errors[k] = norm(A*x-b)/norm_b
+        tv[k] = Int(time_ns())-t0
     end
-    return errors
+    return errors,tv
 end 
 
 
+m = 150
+err_gmres, t_gmres = GMRES(A,b,m)
+err_cgn, t_cgn = CGN(A,b,m) 
 
+p1 = plot(1:m, err_gmres, yscale = :log10, ls = :dash,color = :blue, label ="GMRES", xlabel = "Iteration", ylabel = "||Ax-b||_2")
+plot!(p1,1:m,err_cgn, color = :red, label ="CGN")
 
-error = CGN(A,b,10)
-print(error)
+p2 = plot(t_gmres, err_gmres, yscale=:log10, ls = :dash, color= :blue, label = "GMRES", xlabel ="Iteration", ylabel = "||Ax-b||_2")
+plot!(p2, t_cgn, err_cgn, color = :red, label ="CGN")
+savefig(p1, "HW2/Images/Question5/fig_iteration_question5.png")
+savefig(p2, "HW2/Images/Question5/fig_cputime_question5.png")
+display(plot(p1,p2, size = (1000,400)))
