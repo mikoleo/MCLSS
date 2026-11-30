@@ -1,22 +1,22 @@
-using LinearAlgebra;
+using LinearAlgebra, PyPlot;
 include("./codes_hw__julia_export//pcg_v1.jl")
 include("./codes_hw__julia_export//export_heatsink.jl")
 
 
-function pcg_v2(A, b, m, T; compute_residual=true) # pas encore changé 
-    TT=promote_type(eltype(v),eltype(A));
+function pcg_v2(A, b, m, T1,T2=I; compute_residual=true) # pas encore changé 
+    TT=promote_type(eltype(b),eltype(A));
     x = zeros(TT, length(b))
     r = copy(b)
-    p = T \ r
+    p = T2\(T1 \ r)
     rv = zeros(TT, m)
 
     for k in 1:m
-        rr = dot(r, T \ r)
+        rr = dot(r, (T2 \ (T1 \ r)))
         alpha = rr / dot(p, A * p)
         x .+= alpha .* p
         r .-= alpha .* (A * p)
-        beta = dot(r, T \ r) / rr
-        p = (T \ r) .+ beta .* p
+        beta = dot(r, (T2 \ (T1 \ r))) / rr
+        p = (T2 \ (T1 \ r)) .+ beta .* p
 
         if compute_residual
             rv[k] = norm(A * x - b) / norm(b)
@@ -25,6 +25,8 @@ function pcg_v2(A, b, m, T; compute_residual=true) # pas encore changé
 
     return x, rv
 end
+
+
 
 function hw1_mv_double_gs(Q,w,k)
     Qk = Q[:,1:k]
@@ -37,7 +39,9 @@ function hw1_mv_double_gs(Q,w,k)
     return h, beta, w
 end
 
-function GMRES_Precond(A,b,m)# Pas encore changé 
+function GMRES_Precond(A,b,m,T1,T2=I)
+    b_ori = b
+    b = T2 \ (T1 \ b)
     n = size(b)[1]
     norm_b = norm(b)
     Q = zeros(n,m+1)
@@ -45,11 +49,9 @@ function GMRES_Precond(A,b,m)# Pas encore changé
     H= zeros(m+1,m)
     e1 = zeros(m+1)
     e1[1] = 1
-    x_star= A\b 
     relative_residual_error=zeros(m)
-    relative_error = zeros(m)
     for k=1:m
-        w = A*Q[:,k]
+        w = T2 \(T1 \ (A*Q[:,k]))
         h, beta, worth = hw1_mv_double_gs(Q,w,k)
         H[1:k,k] = h
         H[k+1,k] = beta
@@ -57,11 +59,9 @@ function GMRES_Precond(A,b,m)# Pas encore changé
 
         z= (H[:,1:k]\e1 )* norm_b
         x = Q[:,1:k]*z 
-
-        relative_residual_error[k] = norm((A*x)-b)/norm_b
-        relative_error[k] = norm(x_star - x)/ norm(x_star)
+        relative_residual_error[k] = norm((A * x) - b_ori) / norm(b_ori)
     end
-    return relative_error, relative_residual_error
+    return relative_residual_error
 
 end
 
@@ -80,20 +80,58 @@ end
 #     println("Time for A*v (model $MODEL): ", time/n, " seconds")
 # end 
 #D)
-for X in 1:3
-    global MODEL = X
-    include("./codes_hw__julia_export/heatsink_build_matrices.jl")
-    v = rand(size(A, 2))
-    A \ v                      
-    n = 10
-    t_total = 0
-    for i in 1:n
-        t_total += @elapsed A \ v
-    end
-    println("Time for A\\v (model $MODEL): ", t_total / n, " seconds")
-end
-#E)
-for X in 1:3
+# for X in 1:2
+#     global MODEL = X
+#     include("./codes_hw__julia_export/heatsink_build_matrices.jl")
+#     v = rand(size(A, 2))
+#     A \ v                      
+#     n = 10
+#     t_total = 0
+#     for i in 1:n
+#         t_total += @elapsed A \ v
+#     end
+#     println("Time for A\\v (model $MODEL): ", t_total / n, " seconds")
+# end
+
+# #E)
+# for X in 1:2
+#     global MODEL = X
+#     include("./codes_hw__julia_export/heatsink_build_matrices.jl")
+#     data = matread("./codes_hw__julia_export/HW__export/heatsink_precond_ref$X.mat")
+#     T1 = data["T1"]  
+#     T2 = data["T2"]
+#     diag_A = diag(A)
+#     D = Diagonal(diag_A)
+#     pred =0
+#     time =0
+#     n=10
+#     z = rand(size(A,2))
+#     norm(T2\(T1\(A*z))-z)/norm(A*z) #compilation
+#     for i in 1:n
+#         z = rand(size(A,2))
+#         time += @elapsed norm(T2\(T1\(A*z))-z)/norm(A*z)
+#         pred += norm(T2\(T1\(A*z))-z)/norm(A*z)
+       
+#     end
+#     println("Model $X with preconditioner T1 and T2, average time: ", time/n, " seconds")
+#     println("Model $X with preconditioner T1 and T2, average error: ", pred/n)
+#     pred =0
+#     time =0
+#     n=10
+#     z = rand(size(A,2))
+#     norm(D\(A*z)-z)/norm(A*z) #compilation
+#     for i in 1:n
+#         z = rand(size(A,2))
+#         time += @elapsed norm(D\(A*z)-z)/norm(A*z)
+#         pred += norm(D\(A*z)-z)/norm(A*z)
+#     end
+#     println("Model $X without preconditioner D, average time: ", time/n, " seconds")
+#     println("Model $X without preconditioner D, average error: ", pred/n)
+# end
+# #F) 
+
+figure(figsize=(12,8))
+for X in 1:1
     global MODEL = X
     include("./codes_hw__julia_export/heatsink_build_matrices.jl")
     data = matread("./codes_hw__julia_export/HW__export/heatsink_precond_ref$X.mat")
@@ -101,29 +139,32 @@ for X in 1:3
     T2 = data["T2"]
     diag_A = diag(A)
     D = Diagonal(diag_A)
-    pred =0
-    time =0
-    n=10
-    norm(T2\(T1\(A*z))-z)/norm(A*z) #compilation
-    for i in 1:n
-        z = rand(size(A,2))
-        time += @elapsed norm(T2\(T1\(A*z))-z)/norm(A*z)
-        pred += norm(T2\(T1\(A*z))-z)/norm(A*z)
-       
-    end
-    println("Model $X, average time: ", time/n, " seconds")
-    println("Model $X, average error: ", pred/n)
-    pred =0
-    time =0
-    n=10
-    norm(D\(A*z)-z)/norm(A*z) #compilation
-    for i in 1:n
-        z = rand(size(A,2))
-        time += @elapsed norm(D\(A*z)-z)/norm(A*z)
-        pred += norm(D\(A*z)-z)/norm(A*z)
-    end
-    println("Model $X, average time: ", time/n, " seconds")
-    println("Model $X, average error: ", pred/n)
+    m=100
+    relative_residual_error_M_GMRES = GMRES_Precond(A,rhs,m,T1,T2)
+    relative_residual_error_diag_GMRES = GMRES_Precond(A,rhs,m,D)
+    relative_residual_error_M_PCG = pcg_v2(A,rhs,m,T1,T2)[2]
+    relative_residual_error_diag_PCG = pcg_v2(A,rhs,m,D)[2]
+
+
+    semilogy(1:m, relative_residual_error_diag_PCG, color="blue",linestyle="--", label="PCG with precond D")
+    semilogy(1:m, relative_residual_error_M_PCG, color="green", label="PCG with precond M")
+
+    semilogy(1:m, relative_residual_error_M_GMRES, color="red", label="GMRES with precond M")
+    semilogy(1:m, relative_residual_error_diag_GMRES, color="black",linestyle="--", label="GMRES with precond D")
+
+    xticks([0,10,20,30,40,50,60,70,80,90,100],["0","10","20","30","40","50","60","70","80","90","100"])
+    xlim([0,100])
+    yticks([1e-14, 1e-11, 1e-8, 1e-5, 1e-2 ,1e1],["\$10^{-14}\$","\$10^{-11}\$","\$10^{-8}\$","\$10^{-5}\$","\$10^{-2}\$", "\$10^{1}\$"])
+    ylim([1e-14, 1e1])
+    legend()
+    title("Model $X")
+    xlabel("Iteration")
+    ylabel("\$||Ax_m-b||/||b||\$")
+    savefig("./../Images/Question6/Graph_Model_$X.png")
 end
-#F) 
+
+
+
+
+
 
