@@ -6,10 +6,9 @@ function naive_hessenberg_red(A)
     #
     n=size(A,1)
     for k=1:n-2
-        x=???
-        ????
-        z=???
-        u=??;
+        x=A[k+1:n,k]
+        z= x - norm(x)*[1; zeros(n-k-1)]
+        u=z /norm(z)
         P1=I-2*u*u'
         P0=Matrix{Float64}(I, k, k)
         P=[P0 zeros(k,n-k); zeros(n-k,k) P1]  # Equation (2.5) in lecture notes
