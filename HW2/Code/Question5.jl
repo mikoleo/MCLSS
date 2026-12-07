@@ -42,7 +42,7 @@ function GMRES(A,b,m)
         z= (H[:,1:k]\e1 )* norm_b
         x = Q[:,1:k]*z 
         errors[k] = norm(A*x-b)/norm(b)
-        tv[k] = Int(time_ns()) -t0
+        tv[k] = (Int(time_ns()) -t0)/1e9
     end
     return errors,tv
 end 
@@ -71,12 +71,12 @@ function CGN(A,b,m)
         r_old = r 
         r_prod_old = r_prod_new
         errors[k] = norm(A*x-b)/norm_b
-        tv[k] = Int(time_ns())-t0
+        tv[k] = (Int(time_ns())-t0)/1e9
     end
     return errors,tv
 end 
 
-m = 80
+m = 300
 err_gmres, t_gmres = GMRES(A,b,m)
 err_cgn, t_cgn = CGN(A,b,m) 
 
@@ -109,14 +109,3 @@ legend()
 PyPlot.grid()  
 tight_layout()
 PyPlot.savefig("HW2/Images/Question5/fig_cputime_question5.png")
-
-
-
-# p1 = plot(1:m, err_gmres, yscale = :log10, ls = :dash,color = :blue, label ="GMRES", xlabel = "Iteration", ylabel = "||Ax-b||_2")
-# plot!(p1,1:m,err_cgn, color = :red, label ="CGN")
-
-# p2 = plot(t_gmres, err_gmres, yscale=:log10, ls = :dash, color= :blue, label = "GMRES", xlabel ="Iteration", ylabel = "||Ax-b||_2")
-# plot!(p2, t_cgn, err_cgn, color = :red, label ="CGN")
-# savefig(p1, "HW2/Images/Question5/fig_iteration_question5.png")
-# savefig(p2, "HW2/Images/Question5/fig_cputime_question5.png")
-# display(plot(p1,p2, size = (1000,400)))
