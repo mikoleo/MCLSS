@@ -1,48 +1,32 @@
-using PyPlot
+using LinearAlgebra,PyPlot
 
-include("schur_parlett.jl")
 
-function questionA()
-    A = [1.1 4.1 4; 3 -1 3; -1 4 4]
-    f=z->sin(z)
-    F=schur_parlett(A,f)
-    display(real(F))
+
+
+
+function computeExp(epsilon)
+    A = [pi 1; 0 pi+epsilon]
+    D,V = eigen(A)
+    F = Diagonal(exp.(D))
+    FJ = V*F*inv(V)
+
+    tau = (exp(epsilon)-1)/epsilon
+    I2 = Matrix{Float64}(I,2,2)
+    expA = exp(pi)*((1-pi*tau )*I2+tau*A)
+
+    return norm(expA - FJ)/norm(FJ)
 end
 
-function questionB(N)
-    A = rand(100,100)+1im*rand(100,100)
-    A = A/norm(A)
-    tv_naif = zeros(N)
-    tv_schur = zeros(N)
-    
-    for i=1:N
-        t0_schur = Int(time_ns()) 
-        f =z->z^(i)
-        F =schur_parlett(A,f)
-        tv_schur[i] = (Int(time_ns()) -t0_schur)/1e9
-    end
-    
-    for i in 1:N
-        t0_naif = Int(time_ns()) 
-        B = copy(A)
-        for j=1:i-1
-            B=B*A
-        end
-        tv_naif[i]=(Int(time_ns()) -t0_naif)/1e9
-    end
-    return tv_naif, tv_schur
-end
-
-function plot_questionB(N)
-    tv_naive, tv_schur = questionB(N)
+function plot_comparison()
+    epsilons = [10.0^k for k in -10:0.1:1]
+    err= [computeExp(epsilon) for epsilon in epsilons]
     figure(figsize=(12, 8))
-    scatter(1:N, tv_schur, color="red",marker="o",label = "schur")
-    scatter(1:N, tv_naive, color = "blue", marker= "x", label = "naive")
-    xlabel("N")
-    ylabel("CPU-time")
-    legend()
+    loglog(epsilons, err, color="red",marker="o")
+    xlabel("epsilon")
+    ylabel("||exp(A)-F||")
     grid()
     tight_layout()
-    savefig("HW3/Images/Question4/fig_compare_naive_and_schur.png")
+    savefig("HW3/Images/Question5/fig_compare_F_and_exp(A).png")
 end
-plot_questionB(200)
+
+plot_comparison()
