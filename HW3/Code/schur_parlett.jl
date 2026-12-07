@@ -24,7 +24,3 @@ function schur_parlett(A,f)
     return F
 end
 
- A = [1.1 4.1 4; 3 -1 3; -1 4 4]
-f=z->sin(z)
-F=schur_parlett(A,f)
-display(real(F))

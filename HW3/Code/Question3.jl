@@ -43,6 +43,6 @@ function plot_questionB(N)
     legend()
     grid()
     tight_layout()
-    savefig("HW3/Images/Question4/fig_compare_naive_and_schur.png")
+    savefig("HW3/Images/Question3/fig_compare_naive_and_schur.png")
 end
 plot_questionB(200)

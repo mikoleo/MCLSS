@@ -26,7 +26,7 @@ function plot_comparison()
     ylabel("||exp(A)-F||")
     grid()
     tight_layout()
-    savefig("HW3/Images/Question5/fig_compare_F_and_exp(A).png")
+    savefig("HW3/Images/Question4/fig_compare_F_and_exp(A).png")
 end
 
 plot_comparison()
