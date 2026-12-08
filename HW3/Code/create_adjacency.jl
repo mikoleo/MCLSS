@@ -1,4 +1,4 @@
-using Statistics  # for median
+using Statistics, LinearAlgebra  # for median
 
 function create_adjacency(X, cutoff)
 
