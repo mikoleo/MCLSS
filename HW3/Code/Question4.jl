@@ -1,9 +1,5 @@
 using LinearAlgebra,PyPlot
 
-
-
-
-
 function computeExp(epsilon)
     A = [pi 1; 0 pi+epsilon]
     D,V = eigen(A)
@@ -14,7 +10,7 @@ function computeExp(epsilon)
     I2 = Matrix{Float64}(I,2,2)
     expA = exp(pi)*((1-pi*tau )*I2+tau*A)
 
-    return norm(expA - FJ)/norm(FJ)
+    return norm(expA - FJ)
 end
 
 function plot_comparison()
