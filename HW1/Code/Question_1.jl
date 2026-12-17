@@ -1,5 +1,4 @@
-ENV["GKSwstype"] = "nul" #Remove the warning when plotting in a server without GUI
-using LinearAlgebra, Plots
+using LinearAlgebra, PyPlot
 
 
 
@@ -10,36 +9,54 @@ function find_two_closest_eigenvalue(A,mu)
 end
 
 
-function power_method(A,v,n)
-    
+function power_method(A,v)
+    n = 50
     ev= eigvals(Symmetric(A))
     lambda_1 =ev[end]
     lambda_2 = ev[end-1]
-    
     err = zeros(n)
     rate_list = zeros(n)
 
     rate = lambda_2/lambda_1
     lambda =0.0
+    endlist_err= 0
 
-    w = similar(v)
-
+    #Power method
     for k in 1:n
         w = A*v
         v = w/norm(w)
         lambda = v'*A*v
-        err[k] = abs(lambda - lambda_1)
-        rate_list[k] = abs((rate)^(2*(k-1)))
+        error = abs(lambda - lambda_1)
+        if error < 1e-16
+            endlist_err = k -1
+            break
+        end
+        err[k] = error
+    end 
+    endlist_rate= 0
+    #rate list 
+    for k in 1:n
+        theoretical_error = rate^(2*k)
+        if theoretical_error < 1e-16
+            endlist_rate = k-1
+            break
+        end
+        rate_list[k] = theoretical_error
     end
-
-    return err,rate_list
+    if endlist_rate == 0
+        endlist_rate = n
+    end
+    if endlist_err == 0 
+        endlist_err = n
+    end
+    return err[1:endlist_err],endlist_err,rate_list[1:endlist_rate],endlist_rate
 end
 
 
-function inverse_iteration(A,v,mu,n)
+function inverse_iteration(A,v,mu)
+    n=50
     lambda_2, lambda_3 = find_two_closest_eigenvalue(A,mu)
     lambda = 0.0
-    
     err = zeros(n)
     rate_list = zeros(n)
     rate = abs((lambda_2 - mu)/abs(lambda_3 - mu))
@@ -47,17 +64,35 @@ function inverse_iteration(A,v,mu,n)
     w=similar(v)
     v = v/norm(v) 
 
+    endlist_err= 0
     for k in 1:n
-        w = inv((A - mu*I))*v
+         w = inv((A - mu*I))*v
         v = w/norm(w)
         lambda = v'*A*v
-        err[k] = abs(lambda - lambda_2)
-        rate_list[k] = rate^(2*k)
+        error= abs(lambda - lambda_2)
+        if error < 1e-16
+            endlist_err = k -1
+            break
+        end
+        err[k] = error
     end
-
-    return err,rate_list
+    endlist_rate= 0
+    for k in 1:n
+        theoretical_error = rate^(2*k)
+        if theoretical_error < 1e-16
+            endlist_rate = k-1
+            break
+        end
+        rate_list[k] = theoretical_error
+    end
+    if endlist_rate == 0
+        endlist_rate = n
+    end
+    if endlist_err == 0
+        endlist_err = n
+    end
+    return err[1:endlist_err],endlist_err,rate_list[1:endlist_rate],endlist_rate
 end
-
 
 
 function rayleigh_quotient_iteration(A,v,n)
@@ -77,22 +112,6 @@ function rayleigh_quotient_iteration(A,v,n)
     return err
 end
 
-function plot_rayleigh_quotient_iteration(A,v,n)
-    err = rayleigh_quotient_iteration(A, v, n)
-    p= plot(1:n, err, yscale=:log10, marker=[:o :none],color=[:blue :red],linestyle=[:solid :dash], xlabel="iteration", ylabel="err", legend=true,label=["observed" "theory"])
-    savefig(p, "../Images/Question1/rayleigh_quotient_iteration_plot_bis.png")
-end
-function plot_inverse_iteration(A,v,mu,n)
-    err,lambda_test = inverse_iteration(A, v, mu, n)
-    err= max.(err, 1e-16)
-    p= plot(1:n, [err,lambda_test], yscale=:log10, marker=[:o :none],color=[:blue :red],linestyle=[:solid :dash], xlabel="iteration", ylabel="err", legend=true,label=["observed" "theory"])
-    savefig(p, "../Images/Question1/inverse_iteration_plot.png")
-end
-function plot_power_method(A,v,n)
-    err,lambda_test = power_method(A, v, n)
-    p= plot(1:n, [err,lambda_test], yscale=:log10, marker=[:o :none],color=[:blue :red],linestyle=[:solid :dash], xlabel="iteration", ylabel="err", legend=true,label=["observed" "theory"])
-    savefig(p, "../Images/Question1/power_method_plot.png")
-end
 
 
 # Main
@@ -100,10 +119,59 @@ end
 A = [4.0 1.0 1.0; 1.0 3.0 0.0; 1.0 0.0 2.0]
 v = [1.0, 1.0, 1.0]
 mu = 3.0
-#plot_power_method(A,v,10)
-#plot_inverse_iteration(A,v,mu,10)
-#plot_rayleigh_quotient_iteration(A,v,3)
+
+
+figure(figsize=(15, 8))
+subplot(1, 2, 1)
+err, end_err, theory, endlist_theory = power_method(A, v)
+semilogy(1:end_err, err, marker="o", color="blue", label="Observed ")
+semilogy(1:endlist_theory, theory, linestyle="--", color="red", label="Theory")
+ylim([1e-16, 1])
+yticks([1e-16,1e-14, 1e-12, 1e-10, 1e-8, 1e-6, 1e-4, 1e-2, 1],["\$10^{-16}\$", "\$10^{-14}\$", "\$10^{-12}\$", "\$10^{-10}\$", "\$10^{-8}\$", "\$10^{-6}\$", "\$10^{-4}\$", "\$10^{-2}\$", "\$10^{0}\$"])
+legend()
+grid()
+xlabel("Iteration")
+ylabel("Error")
+title("Power Method")
+
+subplot(1, 2, 2)
+err, end_err, theory, endlist_theory= inverse_iteration(A, v, mu)
+semilogy(1:end_err, err, marker="o", color="blue", label="Observed ")
+semilogy(1:endlist_theory, theory, linestyle="--", color="red", label="Theory")
+ylim([1e-16, 1])
+yticks([1e-16,1e-14, 1e-12, 1e-10, 1e-8, 1e-6, 1e-4, 1e-2, 1],["\$10^{-16}\$", "\$10^{-14}\$", "\$10^{-12}\$", "\$10^{-10}\$", "\$10^{-8}\$", "\$10^{-6}\$", "\$10^{-4}\$", "\$10^{-2}\$", "\$10^{0}\$"])
+legend()
+grid()
+xlabel("Iteration")
+ylabel("Error")
+title("Inverse Iteration")
+
+savefig("../Images/Question1_A&B.png")
+
+
+
+
+figure(figsize=(15, 8))
+subplot(1, 2, 1)
+err= rayleigh_quotient_iteration(A,v,6)
+semilogy(1:6, err, marker="o", color="blue", label="Observed ")
+ylim([1e-17, 1])
+yticks([1e-17,1e-12, 1e-8, 1e-4, 1],["\$10^{-17}\$", "\$10^{-12}\$", "\$10^{-8}\$", "\$10^{-4}\$", "\$10^{0}\$"])
+legend()
+grid()
+xlabel("Iteration")
+ylabel("Error")
+title("Rayleigh Quotient Iteration")
+subplot(1, 2, 2)
 
 A = [4.0 1.0 1.0; 1.5 3.0 0.0; 1.0 0.0 2.0]
-
-plot_rayleigh_quotient_iteration(A,v,4)
+err= rayleigh_quotient_iteration(A,v,7)
+semilogy(1:7, err, marker="o", color="blue", label="Observed ")
+ylim([1e-17, 1])
+yticks([1e-17,1e-12, 1e-8, 1e-4, 1],["\$10^{-17}\$", "\$10^{-12}\$", "\$10^{-8}\$", "\$10^{-4}\$", "\$10^{0}\$"])
+legend()    
+grid()
+xlabel("Iteration")
+ylabel("Error")
+title("Rayleigh Quotient Iteration Perturbed matrix")
+savefig("../Images/Question1_C&D.png")

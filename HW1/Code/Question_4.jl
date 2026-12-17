@@ -1,7 +1,7 @@
 using MAT
-using Plots
 using LinearAlgebra
 using Statistics
+using PyPlot
 
 function hw1_gs_mv_single(Q,w,k)
     Qk = Q[:,1:k]
@@ -77,9 +77,11 @@ function shiftAndInvertAnorldiMethod(A,mu,b,m)
 end
 
 function NClosest(t_eigvals, compute_eigvals,n)
+    #Return the eigenvalues of A closest to the ones computed by the Arnoldi method, together with their errors.
     eigvals= zeros(Complex,n)
     closest = zeros(Complex,size(compute_eigvals))
     err= zeros(size(compute_eigvals))
+
     for i in 1:size(compute_eigvals)[1]
         idx = argmin(abs.(t_eigvals .- compute_eigvals[i]))
         closest[i] = t_eigvals[idx]
@@ -87,7 +89,8 @@ function NClosest(t_eigvals, compute_eigvals,n)
     end
         sort_idx = sortperm(err)
         eigvals= closest[sort_idx[1:size(eigvals)[1]]]
-    return eigvals
+        err = err[sort_idx[1:size(eigvals)[1]]]
+    return eigvals, err
 end
 
 
@@ -114,62 +117,112 @@ end
 
 
 
-B=matread("Bwedge.mat")["B"];
-B_eigvals =matread("Bwedge.mat")["B_eigvals"];
+B=matread("../Matlab/Bwedge.mat")["B"];
+B_eigvals =matread("../Matlab/Bwedge.mat")["B_eigvals"];
 
 #B
+figure(figsize=(15, 8))
 
-#p = scatter(real(B_eigvals), imag(B_eigvals), xlabel="Real Part", ylabel="Imaginary Part", legend=:outertopright, label="Eigenvalues")
+scatter(real(B_eigvals), imag(B_eigvals), label="Eigenvalues")
 
-#_, lambda = arnoldi_method_1(B, randn(size(B)[2]), 30)
-#outlier = NClosest(B_eigvals, lambda, 3)
-
-# scatter!(p, real(outlier), imag(outlier), color=:red, label="Outliers")
-
-# centerMass, radius = ComputeCenterAndCercle(B_eigvals, outlier)
-# theta = range(0, 2π, length=100)
-# colors = [:orange, :green, :purple]
-
-# for i in 1:length(outlier)
-#     x = real(centerMass[i]) .+ radius[i] .* cos.(theta)
-#     y = imag(centerMass[i]) .+ radius[i] .* sin.(theta)
-
-#     plot!(p, x, y, color=colors[i], linewidth=2, label="Circle $i")
-#     scatter!(p, [real(centerMass[i])], [imag(centerMass[i])],color=colors[i], markershape=:x, markersize=6,label="Center of Mass $i")
-# end
-
-# savefig(p, "../Images/Question4/b.png")
+_, lambda = arnoldi_method_1(B, randn(size(B)[2]), 10)
+outlier, err = NClosest(B_eigvals, lambda, 3)
+println("Errors for the faster converging eigenvalues after 10 iterations: ")
+for i  in 1:3 
+    println("Outlier: ", outlier[i], " Error: ", err[i])
+end 
+    
 
 
-# ratiosConvergence =radius ./ abs.(outlier .- centerMass)
+scatter(real(outlier), imag(outlier), color="red", label="Outliers")
 
-# println("Ratios of Convergence:")
-# for i in 1:length(outlier)
-#     color = colors[i]
-#     println("Outlier related to Circle $i and Center of Mass $i (color $color): ", outlier[i], " Ratio: ", ratiosConvergence[i])
-# end
+centerMass, radius = ComputeCenterAndCercle(B_eigvals, outlier)
+theta = range(0, 2π, length=100)
+colors = [:orange, :green, :purple]
+
+for i in 1:length(outlier)
+    x = real(centerMass[i]) .+ radius[i] .* cos.(theta)
+    y = imag(centerMass[i]) .+ radius[i] .* sin.(theta)
+
+    plot(x, y, color=colors[i], linewidth=2, label="Circle $i")
+    scatter([real(centerMass[i])], [imag(centerMass[i])],color=colors[i], marker="x",label="Center of Mass $i")
+end
+xlabel("Real Part")
+ylabel("Imaginary Part")
+grid()
+legend()
+savefig("../Images/Question4/b.png")
+
+
+ratiosConvergence =radius ./ abs.(outlier .- centerMass)
+
+println("Ratios of Convergence:")
+for i in 1:length(outlier)
+    color = colors[i]
+    println("Outlier related to Circle $i and Center of Mass $i (color $color): ", outlier[i], " Ratio: ", ratiosConvergence[i])
+end
 
 #C 
 
+println("Eigenvalues of B: ", B_eigvals)
+println("NUmber of Eigenvalues of B: ", length(B_eigvals))
+m=[2,4,8,10,20,30,40]
 
-# m=[2,4,8,10,20,30,40]
-# markers = [:diamond, :xcross, :cross, :circle, :diamond, :circle, :circle]
-# colors  = [:black, :orange, :green, :red, :brown, :peru, :deeppink]
+figure(figsize=(15, 8))
+xlabel("Real Part")
+ylabel("Imaginary Part")
+xticks([-50, -40, -30, -20, -10, 0,10])
+yticks([-10, -5, 0, 5, 10])
 
-# p = scatter(real(B_eigvals), imag(B_eigvals), xlabel="Real Part", ylabel="Imaginary Part",markershape=:circle,color=:blue, legend=:bottomleft, label="iteration 2")
-# for i in 1:length(m)
-#     _, lambda = arnoldi_method_2(B, randn(size(B)[2]), m[i])
-#     scatter!(p, real(lambda), imag(lambda), markershape=markers[i], color=colors[i], label="iteration $(m[i])")
-    
-# end
-# savefig(p, "../Images/Question4/c.png")
-
-# I expect fast convergence to the eigvalues which seem to be the furthest from the center of mass. 
-
-# Je ne sais pas comment m'y prendre pour calculer l'erreur avec le 10⁻¹⁰
+b= randn(size(B)[2])
+for (i, m) in enumerate([2,4,8,10])
+    subplot(2, 2, i)
+    _, lambda = arnoldi_method_1(B,b, m)
+    scatter(real(B_eigvals), imag(B_eigvals),marker="o", color="blue", label="All eigenvalues")
+    scatter(real(lambda), imag(lambda),marker="x", color="red", label="iteration $m")
+    title("Arnoldi Method with m = $m")
+    legend()
+    grid()
 
 
-#d 
+end 
+savefig("../Images/Question4/c1.png")
+figure(figsize=(15, 8))
+
+xlabel("Real Part")
+ylabel("Imaginary Part")
+xticks([-50, -40, -30, -20, -10, 0,10])
+yticks([-10, -5, 0, 5, 10])
+
+
+for (i, m) in enumerate([20,30,40])
+    subplot(2, 2, i)
+    _, lambda = arnoldi_method_1(B,b, m)
+    scatter(real(B_eigvals), imag(B_eigvals),marker="o", color="blue", label="All eigenvalues")
+    scatter(real(lambda), imag(lambda),marker="x", color="red", label="iteration $m")
+    title("Arnoldi Method with m = $m")
+    legend()
+    grid()
+
+
+end 
+savefig("../Images/Question4/c2.png")
+
+
+#Try to know how many iteration to achieve 10^-10 error on a at least one eigenvalue
+for m in 1:50
+    _, lambda = arnoldi_method_1(B,b, m)
+    closest_eigvals,err = NClosest(B_eigvals, lambda, length(lambda))
+    if err[1] < 1e-10# Because err are sorted in ascending order.
+        println("For m = $m, we have at least one eigenvalue with error < 10^-10")
+        println("The eigenvalue is: ", closest_eigvals[1], " with error: ", err[1])
+        break
+    end
+end
+
+
+
+#D
 lambda_target = -9.8 + 2im
 real_lambda_target = B_eigvals[argmin(abs.(B_eigvals .- lambda_target))]
 eigvals = zeros(ComplexF64,3,length(B_eigvals))
@@ -182,26 +235,35 @@ for i in 1:3
 end
 
 
-# titres = ["sigma = -10", "sigma = -7 + 2i", "sigma = -9.8 + 1.5i"]
 
-# for i in 1:3
-#     p= scatter( real(eigvals[i,:]), imag(eigvals[i,:]), xlabel="Real Part", ylabel="Imaginary Part", label="transformed eigenvalues", color=:blue, markershape=:circle,legend=:outertopright,title=titres[i])
-#     scatter!(p, [real(transformed_lambda_target[i])], [imag(transformed_lambda_target[i])], color=:red, markershape=:x, markersize=6, label="eigenvalue target")
-#     savefig(p, "../Images/Question4/d$i.png")
-# end
+figure(figsize=(15, 8))
+xticks([-1, -0.5, 0, 0.5, 1])
+yticks([-1, -0.5, 0, 0.5, 1])
+xlabel("Real Part")
+ylabel("Imaginary Part")
+
+for i in 1:3
+    subplot(1, 3, i)
+    scatter( real(eigvals[i,:]), imag(eigvals[i,:]), label="transformed eigenvalues", color="blue", marker="o")
+    scatter([real(transformed_lambda_target[i])], [imag(transformed_lambda_target[i])], color="red", marker="x", label="eigenvalue we want")
+    title("\$\\sigma = $(sigma_shift[i])\$")
+    legend()
+end
+savefig("../Images/Question4/d.png")
 
 
-#e 
+# E
 
 m=[10,20,30]
-color = [:blue,:green,:orange]
+b= ones(size(B)[2])
 for i in 1:length(sigma_shift)
     for j in 1:length(m)
-        _, lambda3 = shiftAndInvertAnorldiMethod(B, sigma_shift[i], ones(size(B)[2]), m[j])
+        _, lambda3 = shiftAndInvertAnorldiMethod(B, sigma_shift[i],b, m[j])
         lambda_orig = sigma_shift[i] .+ 1 ./ lambda3                    
         closest_idx = argmin(abs.(lambda_orig .- real_lambda_target))   
         err= abs(lambda_orig[closest_idx] - real_lambda_target)  
         closest_eig = lambda3[closest_idx]    
+
         println("For sigma = $(sigma_shift[i]) and m = $(m[j]) : error = $(err), closest eigenvalue = $(closest_eig)")   
     end
 end
