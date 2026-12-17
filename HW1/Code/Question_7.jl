@@ -245,4 +245,4 @@ C = 1/(size(Xc)[2]-1) * (Xc * Xc')
 
 #D)
 
-questionD(Xc, 30)
+#questionD(Xc, 30)
