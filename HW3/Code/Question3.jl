@@ -45,4 +45,6 @@ function plot_questionB(N)
     tight_layout()
     savefig("HW3/Images/Question3/fig_compare_naive_and_schur.png")
 end
+
+
 plot_questionB(200)
