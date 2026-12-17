@@ -18,7 +18,7 @@ function alpha_example(alpha,m)
   Random.seed!(0)
   a::Float64=2;
   d=(a.^(0:(m-1)))
-  d[end-1]=d[end]*(0.99-1/(5*alpha))
+  d[end-1]=d[end]/(0.99-1/(5*alpha))
   B=randn(m,m)
   A=B\(diagm(0=>d[:])*B)
   return A
